@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from datetime import datetime
 from typing import Protocol, TypeVar
@@ -163,7 +164,18 @@ def _strict_json(raw: str) -> object:
     def nonfinite(value: str) -> object:
         raise ValueError(f"nonfinite JSON value: {value}")
 
-    return json.loads(raw, object_pairs_hook=pairs, parse_constant=nonfinite)
+    def finite_float(value: str) -> float:
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError(f"nonfinite JSON value: {value}")
+        return number
+
+    return json.loads(
+        raw,
+        object_pairs_hook=pairs,
+        parse_float=finite_float,
+        parse_constant=nonfinite,
+    )
 
 
 # Owner law (bor7 st_1a17e98a04 LIT#1): a final-output BINDING validation error

@@ -669,7 +669,14 @@ async def invoke_tool(
     name = tool.spec.name
     reg = resolve_spec(name)
     effect = resolve_effect(name)  # authoritative; ignore tool.spec.effect
-    digest = args_digest(args)
+    try:
+        digest = args_digest(args)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ToolError(
+            "local",
+            f"tool arguments are not finite JSON: {exc}",
+            retryable=False,
+        ) from exc
 
     # --- read: no EffectIntended/Done; SourceFetched only for is_fetch tools ---
     if effect == "read":
